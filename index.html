@@ -568,6 +568,34 @@ legend { padding: 0 6px; }
   box-shadow: 3px 3px 0 var(--ink);
 }
 .choice-base { width: 108px; display: grid; justify-items: center; gap: 2px; }
+.swatch-rainbow { background: conic-gradient(#FF7DAA, #FFC83D, #7DDECB, #1478D6, #8B6CFF, #F2553D, #FF7DAA); }
+.stuffie-gallery { display: grid; gap: 12px; }
+.stuffie-card {
+  display: grid; grid-template-columns: 104px 1fr; gap: 8px; align-items: center;
+  background: #fff; border: 3px solid var(--ink); border-radius: 18px;
+  box-shadow: var(--shadow); padding: 8px;
+}
+.stuffie-open {
+  display: grid; justify-items: center; gap: 4px; background: transparent;
+  border: 0; box-shadow: none; padding: 0; min-height: 0; text-align: center;
+}
+.stuffie-open strong { font-family: Fredoka, Nunito, sans-serif; }
+.stuff-note { margin: 6px 0 10px; font-size: 1.15rem; }
+.cheer-pip {
+  display: inline-block;
+  background: #FFE58A;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-family: Fredoka, Nunito, sans-serif;
+  margin: 0 0 6px;
+}
+#stuff-btn { touch-action: none; user-select: none; }
+.buddy.is-puffing svg { animation: squish 0.22s ease; }
+@keyframes squish {
+  0% { transform: scale(1.08, 0.88); }
+  100% { transform: scale(1, 1); }
+}
 .choice.is-on, .btn.is-on { background: #FFE58A; box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--ink); }
 .field { display: grid; gap: 6px; text-align: left; margin: 8px 0; font-family: Fredoka, Nunito, sans-serif; }
 input[type="text"] {
@@ -1279,6 +1307,7 @@ button:disabled { opacity: 0.45; cursor: default; }
       else if (kind === 'done') { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => blip(c, f, i * 0.13, 0.48, 0.055)); }
       else if (kind === 'week') { [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5].forEach((f, i) => blip(c, f, i * 0.11, 0.5, 0.06)); }
       else if (kind === 'oops') blip(c, 196, 0, 0.18, 0.03);
+      else if (kind === 'pop') { blip(c, 180, 0, 0.07, 0.035); blip(c, 320, 0.04, 0.09, 0.028); }
     } catch (e) {}
   }
 
@@ -1447,7 +1476,7 @@ button:disabled { opacity: 0.45; cursor: default; }
     if (a === 'art') return { name: 'art' };
     if (a === 'character') return { name: 'character' };
     if (a === 'games' && !b) return { name: 'games' };
-    if (a === 'games' && ['memory', 'ttt', 'words', 'imagine'].includes(b)) return { name: 'game', game: b };
+    if (a === 'games' && ['memory', 'ttt', 'words', 'imagine', 'stuffie'].includes(b)) return { name: 'game', game: b };
     return { name: 'home' };
   }
   function logoSVG() {
@@ -1560,6 +1589,7 @@ button:disabled { opacity: 0.45; cursor: default; }
       <a class="btn btn-leaf" href="#/art">Art</a>
       <a class="btn btn-sky" href="#/games">Games</a>
       <a class="btn btn-grape" href="#/games/imagine">Imagination Builder</a>
+      <a class="btn btn-sun" href="#/games/stuffie">Stuffed Animal Designer</a>
     </div>`;
   }
   function extraPanel(data, day) {
@@ -1682,6 +1712,7 @@ button:disabled { opacity: 0.45; cursor: default; }
         <a class="game-card" href="#/games/ttt"><span class="emoji">⭐</span><strong>Tic-tac-toe</strong><small>Grace vs the computer</small></a>
         <a class="game-card" href="#/games/words"><span class="emoji">🔤</span><strong>Word Pictures</strong><small>Spell what you see</small></a>
         <a class="game-card" href="#/games/imagine"><span class="emoji">🧩</span><strong>Imagination Builder</strong><small>Decide what the shapes are</small></a>
+        <a class="game-card" href="#/games/stuffie"><span class="emoji">🧸</span><strong>Stuffed Animal Designer</strong><small>Make a friend to hug</small></a>
       </div>`;
   }
   function renderMemory() {
@@ -2191,6 +2222,463 @@ button:disabled { opacity: 0.45; cursor: default; }
     renderMain();
   }
 
+  const STUFFIE_KEY = 'star-cottage-stuffies-v1';
+  const STUFF_MAX = 6;
+  const STUFFIE_TYPES = [
+    { id: 'bear', label: 'Bear' },
+    { id: 'octopus', label: 'Octopus' },
+    { id: 'dog', label: 'Dog' },
+    { id: 'cat', label: 'Cat' },
+    { id: 'cupcake', label: 'Cupcake bear' }
+  ];
+  const STUFFIE_COLORS = [
+    { id: '#FF7DAA', name: 'pink' },
+    { id: '#8B6CFF', name: 'purple' },
+    { id: '#1478D6', name: 'blue' },
+    { id: '#7DDECB', name: 'mint' },
+    { id: '#FFC83D', name: 'yellow' },
+    { id: '#FFF8EE', name: 'white' },
+    { id: '#8B5A2B', name: 'brown' },
+    { id: 'rainbow', name: 'rainbow' }
+  ];
+  const STUFFIE_EYES = [
+    { id: 'round', label: 'Round' },
+    { id: 'sparkly', label: 'Sparkly' },
+    { id: 'sleepy', label: 'Sleepy' },
+    { id: 'happy', label: 'Happy' },
+    { id: 'heart', label: 'Hearts' },
+    { id: 'button', label: 'Buttons' }
+  ];
+  const STUFFIE_ACC = [
+    { id: 'bow', label: 'Bow' },
+    { id: 'crown', label: 'Crown' },
+    { id: 'scarf', label: 'Scarf' },
+    { id: 'glasses', label: 'Glasses' },
+    { id: 'flower', label: 'Flower' },
+    { id: 'hat', label: 'Hat' },
+    { id: 'wings', label: 'Wings' },
+    { id: 'necklace', label: 'Heart necklace' },
+    { id: 'pearls', label: 'Pearl necklace' },
+    { id: 'studs', label: 'Studs' },
+    { id: 'hoops', label: 'Hoops' },
+    { id: 'stars', label: 'Little stars' },
+    { id: 'fox', label: 'Fox' },
+    { id: 'dog', label: 'Dog' },
+    { id: 'cat', label: 'Cat' }
+  ];
+  const STUFFIE_ANCHOR = {
+    bear: { eye: [100, 84], neck: 132, chest: 158, hat: [100, 42], ears: [[46, 96], [154, 96]], badge: [100, 188] },
+    octopus: { eye: [100, 78], neck: 124, chest: 100, hat: [100, 28], ears: [[46, 108], [154, 108]], badge: [100, 118] },
+    dog: { eye: [100, 102], neck: 142, chest: 168, hat: [100, 58], ears: [[58, 114], [142, 114]], badge: [108, 190] },
+    cat: { eye: [100, 104], neck: 140, chest: 166, hat: [100, 46], ears: [[52, 84], [148, 84]], badge: [100, 188] },
+    cupcake: { eye: [100, 112], neck: 136, chest: 168, hat: [154, 52], ears: [[50, 122], [150, 122]], badge: [100, 178] }
+  };
+  let stuffieDraft = null;
+  let stuffieEditing = null;
+  let stuffieView = 'make';
+
+  function defaultStuffie() {
+    return { type: 'bear', color: '#FF7DAA', eyes: 'round', accessories: [], name: '', stuff: 0 };
+  }
+  function stuffieAllowed(id, list) { return list.some((item) => item.id === id); }
+  function cleanStuffie(raw) {
+    if (!raw) return null;
+    const type = stuffieAllowed(raw.type, STUFFIE_TYPES) ? raw.type : 'bear';
+    const color = raw.color === 'rainbow' ? 'rainbow' : safeColor(raw.color, '#FF7DAA');
+    const eyes = stuffieAllowed(raw.eyes, STUFFIE_EYES) ? raw.eyes : 'round';
+    const accessories = [];
+    (raw.accessories || []).forEach((id) => {
+      if (stuffieAllowed(id, STUFFIE_ACC) && !accessories.includes(id)) accessories.push(id);
+    });
+    const id = String(raw.id || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24);
+    const stuff = Math.max(0, Math.min(STUFF_MAX, Math.round(Number(raw.stuff) || 0)));
+    return {
+      id: id || ('s' + Math.random().toString(36).slice(2, 8)),
+      name: cleanName(raw.name).trim() || 'Stuffie',
+      type, color, eyes, accessories, stuff
+    };
+  }
+  function loadStuffies() {
+    try {
+      const raw = localStorage.getItem(STUFFIE_KEY);
+      const data = raw ? JSON.parse(raw) : null;
+      const list = Array.isArray(data && data.animals) ? data.animals : [];
+      return list.map(cleanStuffie).filter(Boolean).slice(0, 30);
+    } catch (e) { return []; }
+  }
+  function saveStuffies(list) {
+    try { localStorage.setItem(STUFFIE_KEY, JSON.stringify({ animals: list.slice(0, 30) })); }
+    catch (e) { storageError = true; }
+  }
+  function ensureStuffie() {
+    if (!stuffieDraft) stuffieDraft = defaultStuffie();
+    return stuffieDraft;
+  }
+  function furPaint(color, gid) {
+    if (color === 'rainbow') {
+      return {
+        defs: `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF7DAA"/><stop offset="0.25" stop-color="#FFC83D"/><stop offset="0.5" stop-color="#7DDECB"/><stop offset="0.75" stop-color="#1478D6"/><stop offset="1" stop-color="#8B6CFF"/></linearGradient></defs>`,
+        fill: 'url(#' + gid + ')'
+      };
+    }
+    return { defs: '', fill: safeColor(color, '#FF7DAA') };
+  }
+  function stuffieEyes(cx, cy, kind) {
+    const dx = 16;
+    const one = (x, inner) => inner;
+    if (kind === 'sparkly') {
+      const star = (x) => `<polygon points="${starPoints(x, cy, 8, 3.2, 4)}" fill="#FFC83D" stroke="${INK}" stroke-width="1.6"/>`;
+      return star(cx - dx) + star(cx + dx);
+    }
+    if (kind === 'sleepy') {
+      const lid = (x) => `<path d="M ${x - 8} ${cy} Q ${x} ${cy + 7} ${x + 8} ${cy}" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><path d="M ${x - 7} ${cy + 1} Q ${x} ${cy + 5} ${x + 7} ${cy + 1}" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>`;
+      return lid(cx - dx) + lid(cx + dx);
+    }
+    if (kind === 'happy') {
+      const arc = (x) => `<path d="M ${x - 8} ${cy + 3} Q ${x} ${cy - 8} ${x + 8} ${cy + 3}" fill="none" stroke="${INK}" stroke-width="3.2" stroke-linecap="round"/>`;
+      return arc(cx - dx) + arc(cx + dx);
+    }
+    if (kind === 'heart') {
+      const heart = (x) => `<path d="M ${x} ${cy + 6} C ${x - 8} ${cy - 2} ${x - 4} ${cy - 8} ${x} ${cy - 3} C ${x + 4} ${cy - 8} ${x + 8} ${cy - 2} ${x} ${cy + 6} Z" fill="#F2553D" stroke="${INK}" stroke-width="1.6"/>`;
+      return heart(cx - dx) + heart(cx + dx);
+    }
+    if (kind === 'button') {
+      const button = (x) => `<circle cx="${x}" cy="${cy}" r="8" fill="#FFF8EE" stroke="${INK}" stroke-width="2"/><circle cx="${x - 3}" cy="${cy - 3}" r="1.5" fill="${INK}"/><circle cx="${x + 3}" cy="${cy - 3}" r="1.5" fill="${INK}"/><circle cx="${x - 3}" cy="${cy + 3}" r="1.5" fill="${INK}"/><circle cx="${x + 3}" cy="${cy + 3}" r="1.5" fill="${INK}"/>`;
+      return button(cx - dx) + button(cx + dx);
+    }
+    const round = (x) => `<circle cx="${x}" cy="${cy}" r="8" fill="#fff" stroke="${INK}" stroke-width="2.2"/><circle cx="${x + 1}" cy="${cy + 1}" r="3.4" fill="${INK}"/><circle cx="${x - 1.4}" cy="${cy - 1.6}" r="1.3" fill="#fff"/>`;
+    return one(0, round(cx - dx) + round(cx + dx));
+  }
+  function stuffieSmile(cx, cy) {
+    return `<ellipse cx="${cx - 18}" cy="${cy + 10}" rx="6" ry="3.4" fill="#FF8AA8" opacity="0.9"/>
+      <ellipse cx="${cx + 18}" cy="${cy + 10}" rx="6" ry="3.4" fill="#FF8AA8" opacity="0.9"/>
+      <path d="M ${cx - 10} ${cy + 16} Q ${cx} ${cy + 26} ${cx + 10} ${cy + 16}" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
+  }
+  function inkStroke(d, color, w) {
+    return `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${w + 4}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round"/>`;
+  }
+  function bearBody(fill) {
+    return `<ellipse cx="100" cy="216" rx="48" ry="8" fill="#241C14" opacity="0.12"/>
+      <circle cx="58" cy="64" r="26" fill="${fill}" stroke="${INK}" stroke-width="3"/>
+      <circle cx="142" cy="64" r="26" fill="${fill}" stroke="${INK}" stroke-width="3"/>
+      <circle cx="58" cy="66" r="12" fill="#FFB7C8" stroke="${INK}" stroke-width="2"/>
+      <circle cx="142" cy="66" r="12" fill="#FFB7C8" stroke="${INK}" stroke-width="2"/>
+      <ellipse cx="42" cy="160" rx="18" ry="26" fill="${fill}" stroke="${INK}" stroke-width="3" transform="rotate(-28 42 160)"/>
+      <ellipse cx="158" cy="160" rx="18" ry="26" fill="${fill}" stroke="${INK}" stroke-width="3" transform="rotate(28 158 160)"/>
+      <ellipse cx="100" cy="170" rx="58" ry="46" fill="${fill}" stroke="${INK}" stroke-width="3"/>
+      <ellipse cx="74" cy="208" rx="20" ry="14" fill="${fill}" stroke="${INK}" stroke-width="3"/>
+      <ellipse cx="126" cy="208" rx="20" ry="14" fill="${fill}" stroke="${INK}" stroke-width="3"/>
+      <circle cx="100" cy="98" r="46" fill="${fill}" stroke="${INK}" stroke-width="3"/>
+      <ellipse cx="100" cy="114" rx="20" ry="14" fill="#FFF8EE" stroke="${INK}" stroke-width="2.4"/>
+      <ellipse cx="100" cy="110" rx="6" ry="4.4" fill="#241C14"/>`;
+  }
+  function octopusBody(fill) {
+    let tent = '';
+    for (let i = 0; i < 8; i++) {
+      const x = 32 + i * 19;
+      const cpx = x + (i % 2 === 0 ? 18 : -18);
+      const endX = x + (i - 3.5) * 5;
+      const d = `M ${x} 118 Q ${cpx} 162 ${endX} 210`;
+      tent += inkStroke(d, fill, 10);
+    }
+    return `<ellipse cx="100" cy="218" rx="64" ry="8" fill="#241C14" opacity="0.1"/>${tent}
+      <circle cx="100" cy="88" r="52" fill="${fill}" stroke="${INK}" stroke-width="3"/>`;
+  }
+  function dogBody(fill) {
+    return `<ellipse cx="100" cy="216" rx="50" ry="8" fill="#241C14" opacity="0.12"/>
+      <ellipse cx="70" cy="86" rx="16" ry="28" fill="${fill}" stroke="${INK}" stroke-width="3" transform="rotate(-16 70 86)"/>
+      <ellipse cx="130" cy="86" rx="16" ry="28" fill="${fill}" stroke="${INK}" stroke-width="3" transform="rotate(16 130 86)"/>
+      <ellipse cx="108" cy="174" rx="54" ry="40" fill="${fill}" stroke="${INK}" stroke-width="3"/>
+      ${inkStroke('M150 158 Q184 142 172 116', fill, 7)}
+      <ellipse cx="78" cy="206" rx="16" ry="12" fill="${fill}" stroke="${INK}" stroke-width="3"/>
+      <ellipse cx="124" cy="208" rx="16" ry="12" fill="${fill}" stroke="${INK}" stroke-width="3"/>
+      <circle cx="100" cy="116" r="40" fill="${fill}" stroke="${INK}" stroke-width="3"/>
+      <ellipse cx="100" cy="130" rx="18" ry="12" fill="#FFF8EE" stroke="${INK}" stroke-width="2.4"/>
+      <ellipse cx="100" cy="126" rx="5" ry="4" fill="#241C14"/>`;
+  }
+  function catBody(fill) {
+    return `<ellipse cx="100" cy="216" rx="46" ry="8" fill="#241C14" opacity="0.12"/>
+      <polygon points="64,78 46,30 86,64" fill="${fill}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+      <polygon points="136,78 154,30 114,64" fill="${fill}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+      <polygon points="62,70 54,44 78,64" fill="#FFB7C8" stroke="${INK}" stroke-width="1.5"/>
+      <polygon points="138,70 146,44 122,64" fill="#FFB7C8" stroke="${INK}" stroke-width="1.5"/>
+      <ellipse cx="100" cy="176" rx="50" ry="40" fill="${fill}" stroke="${INK}" stroke-width="3"/>
+      ${inkStroke('M146 160 Q184 130 170 96', fill, 7)}
+      <ellipse cx="74" cy="208" rx="16" ry="12" fill="${fill}" stroke="${INK}" stroke-width="3"/>
+      <ellipse cx="126" cy="208" rx="16" ry="12" fill="${fill}" stroke="${INK}" stroke-width="3"/>
+      <circle cx="100" cy="112" r="42" fill="${fill}" stroke="${INK}" stroke-width="3"/>
+      <path d="M78 118 H62 M122 118 H138 M80 126 H66 M120 126 H134" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>
+      <ellipse cx="100" cy="124" rx="12" ry="8" fill="#FFF8EE" stroke="${INK}" stroke-width="2"/>
+      <path d="M100 122 L96 128 L104 128 Z" fill="#F27D2A" stroke="${INK}" stroke-width="1.4"/>`;
+  }
+  function cupcakeBody(fill) {
+    return `<ellipse cx="100" cy="220" rx="54" ry="8" fill="#241C14" opacity="0.12"/>
+      <path d="M52 132 L42 208 Q100 222 158 208 L148 132 Z" fill="${fill}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M70 136 L64 206 M100 132 L100 214 M130 136 L136 206" fill="none" stroke="${INK}" stroke-width="2" opacity="0.35"/>
+      <path d="M40 132 Q58 78 82 122 Q100 64 118 122 Q142 78 160 132 Q138 150 100 146 Q62 150 40 132 Z" fill="#FFE4F0" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="62" cy="104" r="16" fill="${fill}" stroke="${INK}" stroke-width="3"/>
+      <circle cx="138" cy="104" r="16" fill="${fill}" stroke="${INK}" stroke-width="3"/>
+      <circle cx="62" cy="104" r="7" fill="#FFB7C8" stroke="${INK}" stroke-width="1.6"/>
+      <circle cx="138" cy="104" r="7" fill="#FFB7C8" stroke="${INK}" stroke-width="1.6"/>
+      <path d="M100 58 Q108 40 104 30" fill="none" stroke="#148F5B" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="100" cy="62" r="12" fill="#F2553D" stroke="${INK}" stroke-width="3"/>
+      <ellipse cx="100" cy="124" rx="14" ry="10" fill="#FFF8EE" stroke="${INK}" stroke-width="2"/>
+      <ellipse cx="100" cy="122" rx="4" ry="3" fill="#241C14"/>`;
+  }
+  function earringMark(kind, x, y) {
+    if (kind === 'studs') return `<circle cx="${x}" cy="${y}" r="4.2" fill="#FFC83D" stroke="${INK}" stroke-width="1.6"/>`;
+    if (kind === 'hoops') return `<circle cx="${x}" cy="${y + 7}" r="7" fill="none" stroke="#FFC83D" stroke-width="2.6"/>`;
+    if (kind === 'stars') return `<polygon points="${starPoints(x, y + 8, 6.2, 2.6, 5)}" fill="#FFC83D" stroke="${INK}" stroke-width="1.4"/>`;
+    return '';
+  }
+  function stickerBadge(kind, x, y) {
+    const ears = kind === 'dog'
+      ? `<ellipse cx="-9" cy="-1" rx="4" ry="7" fill="#8B5A2B" stroke="${INK}" stroke-width="1.1"/><ellipse cx="9" cy="-1" rx="4" ry="7" fill="#8B5A2B" stroke="${INK}" stroke-width="1.1"/>`
+      : `<polygon points="-7,-6 -13,-16 -1,-8" fill="${kind === 'fox' ? '#F27D2A' : '#FFE4F0'}" stroke="${INK}" stroke-width="1.2"/><polygon points="7,-6 13,-16 1,-8" fill="${kind === 'fox' ? '#F27D2A' : '#FFE4F0'}" stroke="${INK}" stroke-width="1.2"/>`;
+    const fur = kind === 'fox' ? '#F27D2A' : kind === 'dog' ? '#C4844A' : '#FFE4F0';
+    const muzzle = kind === 'dog'
+      ? `<ellipse cx="0" cy="4" rx="5" ry="3" fill="#FFF8EE"/><ellipse cx="2" cy="6" rx="2.2" ry="1.5" fill="#F2553D"/>`
+      : `<ellipse cx="0" cy="3" rx="4.5" ry="3" fill="#FFF8EE"/><circle cx="0" cy="2.2" r="1.1" fill="${INK}"/>`;
+    const whiskers = kind === 'cat' ? `<path d="M-8 2 H-13 M8 2 H13" stroke="${INK}" stroke-width="1" stroke-linecap="round"/>` : '';
+    return `<g transform="translate(${x} ${y})"><circle cx="0" cy="0" r="16" fill="#FFF9F2" stroke="${INK}" stroke-width="2"/><circle cx="0" cy="1" r="9" fill="${fur}" stroke="${INK}" stroke-width="1.4"/>${ears}<circle cx="-3.2" cy="-1" r="1.2" fill="${INK}"/><circle cx="3.2" cy="-1" r="1.2" fill="${INK}"/>${muzzle}${whiskers}</g>`;
+  }
+  function stuffieAccessories(type, acc) {
+    const a = STUFFIE_ANCHOR[type] || STUFFIE_ANCHOR.bear;
+    const [hx, hy] = a.hat;
+    const [ex, ey] = a.eye;
+    let back = '';
+    let front = '';
+    if (acc.has('wings')) {
+      back += `<ellipse cx="46" cy="${a.chest}" rx="28" ry="16" fill="#FFF8EE" stroke="${INK}" stroke-width="3" transform="rotate(-28 46 ${a.chest})"/>
+        <ellipse cx="154" cy="${a.chest}" rx="28" ry="16" fill="#FFF8EE" stroke="${INK}" stroke-width="3" transform="rotate(28 154 ${a.chest})"/>`;
+    }
+    if (acc.has('scarf')) {
+      front += inkStroke(`M ${ex - 34} ${a.neck} Q ${ex} ${a.neck + 16} ${ex + 34} ${a.neck}`, '#F2553D', 8);
+      front += inkStroke(`M ${ex + 12} ${a.neck} Q ${ex + 24} ${a.neck + 28} ${ex + 8} ${a.neck + 36}`, '#F2553D', 8);
+    }
+    if (acc.has('pearls')) {
+      for (let i = 0; i < 7; i++) {
+        const t = i / 6;
+        const x = (ex - 26 + t * 52).toFixed(1);
+        const y = (a.neck + 2 + Math.sin(t * Math.PI) * 16).toFixed(1);
+        front += `<circle cx="${x}" cy="${y}" r="3.5" fill="#FFF8EE" stroke="${INK}" stroke-width="1.4"/>`;
+      }
+    }
+    if (acc.has('necklace')) {
+      front += inkStroke(`M ${ex - 22} ${a.neck + 6} Q ${ex} ${a.chest - 6} ${ex + 22} ${a.neck + 6}`, '#FFC83D', 3);
+      front += `<path d="M ${ex} ${a.chest + 4} C ${ex - 8} ${a.chest - 6} ${ex - 4} ${a.chest - 12} ${ex} ${a.chest - 6} C ${ex + 4} ${a.chest - 12} ${ex + 8} ${a.chest - 6} ${ex} ${a.chest + 4} Z" fill="#F2553D" stroke="${INK}" stroke-width="1.6"/>`;
+    }
+    const stickers = ['fox', 'dog', 'cat'].filter((id) => acc.has(id));
+    stickers.forEach((id, i) => {
+      const x = a.badge[0] + (i - (stickers.length - 1) / 2) * 34;
+      front += stickerBadge(id, x, a.badge[1]);
+    });
+    if (acc.has('glasses')) {
+      front += `<circle cx="${ex - 16}" cy="${ey}" r="12" fill="none" stroke="${INK}" stroke-width="3"/>
+        <circle cx="${ex + 16}" cy="${ey}" r="12" fill="none" stroke="${INK}" stroke-width="3"/>
+        <path d="M ${ex - 4} ${ey} H ${ex + 4}" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
+    }
+    if (acc.has('hat')) {
+      front += `<path d="M ${hx - 22} ${hy} Q ${hx - 22} ${hy - 26} ${hx} ${hy - 30} Q ${hx + 22} ${hy - 26} ${hx + 22} ${hy} Z" fill="#6D5CE7" stroke="${INK}" stroke-width="3"/>
+        <rect x="${hx - 22}" y="${hy - 6}" width="44" height="10" rx="4" fill="#6D5CE7" stroke="${INK}" stroke-width="3"/>
+        <circle cx="${hx}" cy="${hy - 30}" r="6" fill="#F2553D" stroke="${INK}" stroke-width="2"/>`;
+    }
+    if (acc.has('crown')) {
+      front += `<polygon points="${hx - 24},${hy} ${hx - 16},${hy - 22} ${hx - 6},${hy - 6} ${hx},${hy - 26} ${hx + 6},${hy - 6} ${hx + 16},${hy - 22} ${hx + 24},${hy}" fill="#FFC83D" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`;
+    }
+    if (acc.has('bow')) {
+      const y = hy + 4;
+      front += `<ellipse cx="${hx - 14}" cy="${y}" rx="14" ry="9" fill="#F2553D" stroke="${INK}" stroke-width="3"/>
+        <ellipse cx="${hx + 14}" cy="${y}" rx="14" ry="9" fill="#F2553D" stroke="${INK}" stroke-width="3"/>
+        <circle cx="${hx}" cy="${y}" r="5" fill="#FFC83D" stroke="${INK}" stroke-width="2"/>`;
+    }
+    if (acc.has('flower')) {
+      let petals = '';
+      for (let i = 0; i < 6; i++) {
+        const ang = (i / 6) * Math.PI * 2;
+        petals += `<circle cx="${(hx + Math.cos(ang) * 12).toFixed(1)}" cy="${(hy + Math.sin(ang) * 12).toFixed(1)}" r="7" fill="#FF7DAA" stroke="${INK}" stroke-width="1.6"/>`;
+      }
+      front += petals + `<circle cx="${hx}" cy="${hy}" r="5" fill="#FFC83D" stroke="${INK}" stroke-width="1.6"/>`;
+    }
+    ['studs', 'hoops', 'stars'].forEach((kind) => {
+      if (!acc.has(kind)) return;
+      (a.ears || []).forEach((spot) => { front += earringMark(kind, spot[0], spot[1]); });
+    });
+    return { back, front };
+  }
+  function stuffieSVG(cfg, opts) {
+    const type = stuffieAllowed(cfg.type, STUFFIE_TYPES) ? cfg.type : 'bear';
+    const gid = 'sg' + String(opts.gid || 'p').replace(/[^a-zA-Z0-9]/g, '');
+    const fur = furPaint(cfg.color, gid);
+    const eyes = stuffieAllowed(cfg.eyes, STUFFIE_EYES) ? cfg.eyes : 'round';
+    const acc = new Set((cfg.accessories || []).filter((id) => stuffieAllowed(id, STUFFIE_ACC)));
+    const anchor = STUFFIE_ANCHOR[type];
+    const extra = stuffieAccessories(type, acc);
+    const bodies = { bear: bearBody, octopus: octopusBody, dog: dogBody, cat: catBody, cupcake: cupcakeBody };
+    const size = opts.size || 220;
+    const level = Math.max(0, Math.min(STUFF_MAX, Math.round(Number(cfg.stuff) || 0)));
+    const t = level / STUFF_MAX;
+    const sy = (0.58 + t * 0.47).toFixed(3);
+    const sx = (1.12 - t * 0.14).toFixed(3);
+    const plump = `translate(100 216) scale(${sx} ${sy}) translate(-100 -216)`;
+    const inner = fur.defs + extra.back + bodies[type](fur.fill) + extra.front + stuffieEyes(anchor.eye[0], anchor.eye[1], eyes) + stuffieSmile(anchor.eye[0], anchor.eye[1]);
+    return `<svg class="avatar" viewBox="0 0 200 230" width="${size}" height="${Math.round(size * 230 / 200)}" aria-hidden="true"><g transform="${plump}">${inner}</g></svg>`;
+  }
+  function accChoices(d, ids) {
+    return ids.map((id) => {
+      const item = STUFFIE_ACC.find((a) => a.id === id);
+      const on = (d.accessories || []).includes(id);
+      return `<button type="button" class="choice ${on ? 'is-on' : ''}" data-action="stuffie-pick" data-group="acc" data-value="${id}" aria-pressed="${on}">${item.label}</button>`;
+    }).join('');
+  }
+  function renderStuffie() {
+    ensureStuffie();
+    if (stuffieView === 'gallery') return renderStuffieGallery();
+    if (stuffieView === 'stuff') return renderStuffStep();
+    const d = stuffieDraft;
+    const previewName = cleanName(d.name).trim() || 'Stuffie';
+    const types = STUFFIE_TYPES.map((t) => `<button type="button" class="choice ${d.type === t.id ? 'is-on' : ''}" data-action="stuffie-pick" data-group="type" data-value="${t.id}" aria-pressed="${d.type === t.id}">${t.label}</button>`).join('');
+    const colors = STUFFIE_COLORS.map((c) => `<button type="button" class="swatch ${c.id === 'rainbow' ? 'swatch-rainbow' : ''} ${d.color === c.id ? 'is-on' : ''}" style="${c.id === 'rainbow' ? '' : 'background:' + c.id}" data-action="stuffie-pick" data-group="color" data-value="${c.id}" aria-label="${c.name}" aria-pressed="${d.color === c.id}"></button>`).join('');
+    const eyes = STUFFIE_EYES.map((e) => `<button type="button" class="choice ${d.eyes === e.id ? 'is-on' : ''}" data-action="stuffie-pick" data-group="eyes" data-value="${e.id}" aria-pressed="${d.eyes === e.id}">${e.label}</button>`).join('');
+    return `<div class="designer">
+      <div class="preview-card">
+        <div class="buddy" data-stuffie-buddy>${stuffieSVG(d, { size: 220, gid: 'preview' })}</div>
+        <p class="buddy-name" data-stuffie-name>${esc(previewName)}</p>
+        <label class="field"><span>Name</span><input id="stuffie-name" maxlength="16" placeholder="Cherry" value="${esc(d.name)}" autocomplete="off" autocapitalize="words"></label>
+        <div class="row-btns">
+          <button type="button" class="btn btn-sun btn-xl" data-action="stuffie-stuff">Stuff it!</button>
+          <button type="button" class="btn btn-grape" data-action="stuffie-gallery">My stuffed animals</button>
+        </div>
+      </div>
+      <div>
+        <p class="crumb"><a href="#/games">All games</a> · <a href="#/">Home</a></p>
+        <h2>Stuffed Animal Designer</h2>
+        <p class="lede">Tap to add. Tap again to take it off. The picture changes right away.</p>
+        <fieldset><legend>Animal</legend><div class="choices">${types}</div></fieldset>
+        <fieldset><legend>Fur</legend><div class="swatches">${colors}</div></fieldset>
+        <fieldset><legend>Eyes</legend><div class="choices">${eyes}</div></fieldset>
+        <fieldset><legend>Accessories</legend><div class="choices">${accChoices(d, ['bow', 'crown', 'scarf', 'glasses', 'flower', 'hat', 'wings'])}</div></fieldset>
+        <fieldset><legend>Necklaces</legend><div class="choices">${accChoices(d, ['necklace', 'pearls'])}</div></fieldset>
+        <fieldset><legend>Earrings</legend><p class="hint">Only if you want them. Leave these off and there are no earrings.</p><div class="choices">${accChoices(d, ['studs', 'hoops', 'stars'])}</div></fieldset>
+        <fieldset><legend>Little pictures</legend><p class="hint">A sticker on the tummy.</p><div class="choices">${accChoices(d, ['fox', 'dog', 'cat'])}</div></fieldset>
+      </div>
+    </div>`;
+  }
+  function renderStuffStep() {
+    const d = ensureStuffie();
+    const full = (d.stuff || 0) >= STUFF_MAX;
+    const name = cleanName(d.name).trim() || 'Stuffie';
+    return `<div class="designer">
+      <div class="preview-card">
+        <p class="cheer-pip" data-stuff-cheer style="${full ? '' : 'display:none'}">Yay! All fluffy!</p>
+        <div class="buddy ${full ? 'is-full' : ''}" data-stuffie-buddy>${stuffieSVG(d, { size: 220, gid: 'preview' })}</div>
+        <p class="buddy-name">${esc(name)}</p>
+        <p class="stuff-note" data-stuff-status>${esc(stuffLabel(d.stuff))}</p>
+        <button type="button" class="btn btn-sun btn-xl" id="stuff-btn">${full ? 'All fluffy!' : 'Stuff it!'}</button>
+        <div class="row-btns">
+          <button type="button" class="btn btn-grape" data-action="stuffie-back">Change the design</button>
+          <button type="button" class="btn btn-sun" data-action="stuffie-save">Save my stuffed animal</button>
+        </div>
+      </div>
+    </div>`;
+  }
+  function renderStuffieGallery() {
+    const list = loadStuffies();
+    const cards = list.map((item) => `<article class="stuffie-card">
+      <button type="button" class="stuffie-open" data-action="stuffie-edit" data-id="${esc(item.id)}">${stuffieSVG(item, { size: 96, gid: item.id })}<strong>${esc(item.name)}</strong></button>
+      <button type="button" class="btn btn-tomato" data-action="stuffie-delete" data-id="${esc(item.id)}">Delete</button>
+    </article>`).join('');
+    return `<p class="crumb"><a href="#/games">All games</a> · <a href="#/">Home</a></p>
+      <h2>My stuffed animals</h2>
+      <p class="lede">Tap one to change it.</p>
+      ${list.length ? `<div class="stuffie-gallery">${cards}</div>` : '<p class="hint">No stuffed animals yet. Make one!</p>'}
+      <div class="row-btns" style="margin-top:12px"><button type="button" class="btn btn-sun" data-action="stuffie-new">Make another</button></div>`;
+  }
+  function bindStuffieName() {
+    const input = document.getElementById('stuffie-name');
+    if (!input) return;
+    input.addEventListener('input', () => {
+      const cleaned = input.value.replace(/[^a-zA-Z0-9 '\-]/g, '').slice(0, 16);
+      if (cleaned !== input.value) input.value = cleaned;
+      ensureStuffie().name = input.value;
+      const label = document.querySelector('[data-stuffie-name]');
+      if (label) label.textContent = cleanName(input.value).trim() || 'Stuffie';
+    });
+  }
+  let stuffTimer = 0;
+  function stopStuffHold() {
+    if (stuffTimer) { clearInterval(stuffTimer); stuffTimer = 0; }
+  }
+  function stuffLabel(n) {
+    const level = Number(n) || 0;
+    if (level >= STUFF_MAX) return 'All stuffed and fluffy!';
+    if (level <= 0) return 'Flat and floppy. Tap Stuff it! Hold to keep puffing.';
+    return 'Puff! Getting rounder.';
+  }
+  function paintStuffPreview() {
+    const d = ensureStuffie();
+    const full = (d.stuff || 0) >= STUFF_MAX;
+    const buddy = document.querySelector('[data-stuffie-buddy]');
+    if (buddy) {
+      buddy.classList.toggle('is-full', full);
+      buddy.classList.remove('is-puffing');
+      buddy.innerHTML = stuffieSVG(d, { size: 220, gid: 'preview' });
+      void buddy.offsetWidth;
+      buddy.classList.add('is-puffing');
+    }
+    const status = document.querySelector('[data-stuff-status]');
+    if (status) status.textContent = stuffLabel(d.stuff);
+    const cheer = document.querySelector('[data-stuff-cheer]');
+    if (cheer) cheer.style.display = full ? '' : 'none';
+    const btn = document.getElementById('stuff-btn');
+    if (btn) btn.textContent = full ? 'All fluffy!' : 'Stuff it!';
+  }
+  function puffOnce() {
+    const d = ensureStuffie();
+    if ((d.stuff || 0) >= STUFF_MAX) return;
+    d.stuff = (d.stuff || 0) + 1;
+    play(d.stuff >= STUFF_MAX ? 'done' : 'pop');
+    paintStuffPreview();
+    if (d.stuff >= STUFF_MAX) stopStuffHold();
+  }
+  function bindStuffHold() {
+    const btn = document.getElementById('stuff-btn');
+    if (!btn) return;
+    btn.addEventListener('pointerdown', (e) => {
+      if (e.button != null && e.button !== 0) return;
+      e.preventDefault();
+      try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+      stopStuffHold();
+      puffOnce();
+      stuffTimer = setInterval(puffOnce, 280);
+    });
+    btn.addEventListener('pointerup', stopStuffHold);
+    btn.addEventListener('pointercancel', stopStuffHold);
+  }
+  function saveCurrentStuffie() {
+    const d = ensureStuffie();
+    const list = loadStuffies();
+    const record = cleanStuffie({
+      id: stuffieEditing || ('s' + Date.now().toString(36)),
+      name: d.name,
+      type: d.type,
+      color: d.color,
+      eyes: d.eyes,
+      accessories: d.accessories,
+      stuff: d.stuff || 0
+    });
+    const idx = list.findIndex((item) => item.id === record.id);
+    if (idx >= 0) list[idx] = record;
+    else list.unshift(record);
+    saveStuffies(list);
+    stuffieEditing = record.id;
+    stuffieDraft = { type: record.type, color: record.color, eyes: record.eyes, accessories: record.accessories.slice(), name: record.name, stuff: record.stuff };
+    play('done');
+    toast('Saved ' + record.name + '!');
+    stuffieView = 'gallery';
+    renderMain();
+  }
+
   function renderGame(game, data) {
     if (!rewardsOpen(data)) return lockedCopy(data, 'games');
     if (game === 'memory') return renderMemory();
@@ -2200,6 +2688,7 @@ button:disabled { opacity: 0.45; cursor: default; }
       return html;
     }
     if (game === 'imagine') return renderImagine();
+    if (game === 'stuffie') return renderStuffie();
     return renderWords();
   }
   function defaultDraft() {
@@ -2249,6 +2738,7 @@ button:disabled { opacity: 0.45; cursor: default; }
   }
 
   function renderMain() {
+    stopStuffHold();
     if (artObserver) { artObserver.disconnect(); artObserver = null; }
     if (buildObserver) { buildObserver.disconnect(); buildObserver = null; }
     const v = currentView();
@@ -2271,6 +2761,8 @@ button:disabled { opacity: 0.45; cursor: default; }
     if (openArt) setupArt();
     if (openImagine) setupBuild();
     if (v.name === 'character') bindName();
+    if (v.name === 'game' && v.game === 'stuffie' && stuffieView === 'make') bindStuffieName();
+    if (v.name === 'game' && v.game === 'stuffie' && stuffieView === 'stuff') bindStuffHold();
     const scroller = document.querySelector('.day-tabs');
     const tab = scroller && scroller.querySelector('[aria-selected="true"]');
     if (scroller && tab) scroller.scrollLeft = tab.offsetLeft - (scroller.clientWidth - tab.clientWidth) / 2;
@@ -3016,6 +3508,52 @@ button:disabled { opacity: 0.45; cursor: default; }
     }
     if (action === 'word-clear') { if (scramble && !scramble.won) { scramble.answer = []; scramble.message = ''; renderMain(); } return; }
     if (action === 'word-new') { scramble = null; renderMain(); return; }
+    if (action === 'stuffie-pick') {
+      const d = ensureStuffie();
+      const group = el.dataset.group;
+      const value = el.dataset.value;
+      if (group === 'type' && stuffieAllowed(value, STUFFIE_TYPES)) d.type = value;
+      else if (group === 'color' && stuffieAllowed(value, STUFFIE_COLORS)) d.color = value;
+      else if (group === 'eyes' && stuffieAllowed(value, STUFFIE_EYES)) d.eyes = value;
+      else if (group === 'acc' && stuffieAllowed(value, STUFFIE_ACC)) {
+        const list = d.accessories || (d.accessories = []);
+        const i = list.indexOf(value);
+        if (i >= 0) list.splice(i, 1);
+        else list.push(value);
+      }
+      renderMain();
+      return;
+    }
+    if (action === 'stuffie-stuff') { stuffieView = 'stuff'; renderMain(); return; }
+    if (action === 'stuffie-back') { stuffieView = 'make'; renderMain(); return; }
+    if (action === 'stuffie-save') { saveCurrentStuffie(); return; }
+    if (action === 'stuffie-gallery') { stuffieView = 'gallery'; renderMain(); return; }
+    if (action === 'stuffie-new') {
+      stuffieEditing = null;
+      stuffieDraft = defaultStuffie();
+      stuffieView = 'make';
+      renderMain();
+      return;
+    }
+    if (action === 'stuffie-edit') {
+      const item = loadStuffies().find((s) => s.id === el.dataset.id);
+      if (!item) return;
+      stuffieEditing = item.id;
+      stuffieDraft = { type: item.type, color: item.color, eyes: item.eyes, accessories: item.accessories.slice(), name: item.name === 'Stuffie' ? '' : item.name, stuff: item.stuff || 0 };
+      stuffieView = 'make';
+      renderMain();
+      return;
+    }
+    if (action === 'stuffie-delete') {
+      const id = el.dataset.id;
+      confirmAction('Delete this stuffed animal?', 'It goes away from My stuffed animals.', 'Delete', () => {
+        saveStuffies(loadStuffies().filter((s) => s.id !== id));
+        if (stuffieEditing === id) { stuffieEditing = null; stuffieDraft = defaultStuffie(); }
+        play('oops');
+        renderMain();
+      }, 'Keep it');
+      return;
+    }
     if (action === 'build-bigger') { mutateSelected((p) => { p.w = clamp(p.w * 1.15, 0.16, 0.92); p.h = clamp(p.h * 1.15, 0.16, 0.92); }); return; }
     if (action === 'build-smaller') { mutateSelected((p) => { p.w = clamp(p.w / 1.15, 0.16, 0.92); p.h = clamp(p.h / 1.15, 0.16, 0.92); }); return; }
     if (action === 'build-turn') { mutateSelected((p) => { p.rot += 15; }); return; }
@@ -3136,12 +3674,13 @@ button:disabled { opacity: 0.45; cursor: default; }
     load, save, mondayKey, todayKey, todayId, isDayComplete, isWeekComplete, rewardsOpen, choresFor,
     setToday(iso) { todayOverride = iso ? new Date(iso + 'T12:00:00') : null; selectedDay = null; renderAll(); },
     reset() {
-      try { localStorage.removeItem(KEY); localStorage.removeItem(BUILD_KEY); } catch (e) {}
+      try { localStorage.removeItem(KEY); localStorage.removeItem(BUILD_KEY); localStorage.removeItem(STUFFIE_KEY); } catch (e) {}
       buildPieces = [];
       buildSelected = null;
       memoryStore = null;
       try { sessionStorage.clear(); } catch (e) {}
       draft = null; strokes = []; memory = null; ttt = null; scramble = null; wordsSolved = 0;
+      stuffieDraft = null; stuffieEditing = null; stuffieView = 'make';
       todayOverride = null; cheerLine = ''; lastView = '';
       closeCelebration(); closeModal();
       renderAll();
